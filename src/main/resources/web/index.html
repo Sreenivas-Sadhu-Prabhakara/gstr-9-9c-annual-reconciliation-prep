@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>GSTR-9/9C Annual Reconciliation Prep · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> GSTR-9/9C Prep <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Tax · GST · India</p>
+    <h1>GSTR-9 and 9C annual reconciliation prep</h1>
+    <p class="lede">Import the year's GSTR-1, GSTR-3B and GSTR-2B figures and the trial balance. The tool fills the GSTR-9 tables, reconciles turnover and ITC for GSTR-9C, and lists every difference you need to fix or explain before filing.</p>
+    <div class="who">
+      <span class="pill">Businesses above the annual-return thresholds, and their CAs</span>
+      <span class="pill reg">CGST Act s.44 · rule 80 · GSTR-9 · GSTR-9C</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <section class="panel" id="list-panel">
+    <h2>Workbooks</h2>
+    <p class="hint">One workbook per GSTIN per financial year. Stored on this machine in <span id="data-file" class="path"></span></p>
+    <div class="tablewrap"><table class="board" id="workbooks"></table></div>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="new-workbook">New workbook</button>
+      <button class="btn ghost" type="button" id="load-sample">Load the worked example</button>
+    </div>
+  </section>
+
+  <section class="panel" id="header-panel" hidden>
+    <h2 id="header-title">New workbook</h2>
+    <form id="header-form" class="grid2">
+      <div class="field"><label for="h-gstin">GSTIN</label><input type="text" id="h-gstin" name="gstin" maxlength="15" required autocomplete="off"></div>
+      <div class="field"><label for="h-legalName">Legal name</label><input type="text" id="h-legalName" name="legalName"></div>
+      <div class="field"><label for="h-fy">Financial year <span class="hint">e.g. 2025-26</span></label><input type="text" id="h-fy" name="fy" required></div>
+      <div class="field settings"><label for="h-tolerance">Ignore differences up to (₹) <span class="hint">rounding</span></label><input type="text" id="h-tolerance" name="tolerance" inputmode="decimal"></div>
+      <div class="field settings"><label for="h-gstr9Threshold">GSTR-9 threshold (₹) <span class="hint">check current rules</span></label><input type="text" id="h-gstr9Threshold" name="gstr9Threshold" inputmode="decimal"></div>
+      <div class="field settings"><label for="h-gstr9cThreshold">GSTR-9C threshold (₹) <span class="hint">check current rules</span></label><input type="text" id="h-gstr9cThreshold" name="gstr9cThreshold" inputmode="decimal"></div>
+      <div class="field settings"><label for="h-aggregateTurnover">Aggregate turnover on the PAN (₹) <span class="hint">all GSTINs; blank = use this GSTIN's 5N</span></label><input type="text" id="h-aggregateTurnover" name="aggregateTurnover" inputmode="decimal"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save workbook</button>
+        <button class="btn ghost danger" type="button" id="delete-workbook" hidden>Delete workbook</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" id="workbook-panel" hidden>
+    <div class="result-primary" id="verdict"></div>
+    <nav class="jump" aria-label="Sections">
+      <a href="#s-diff">Differences</a><a href="#s-import">Import</a><a href="#s-month">Month by month</a><a href="#s-inputs">Year inputs</a>
+      <a href="#s-tb">Trial balance</a><a href="#s-9">GSTR-9</a><a href="#s-9c">GSTR-9C</a>
+    </nav>
+
+    <h2 id="s-diff">Differences to fix or explain</h2>
+    <p class="hint"><strong>Action</strong> — likely wrong or tax short-paid; fix or pay before filing. <strong>Explain</strong> — a genuine difference; give the reason (for 9C, in tables 6, 8 or 13). <strong>Check</strong> — worth a look, often fine.</p>
+    <ul class="findings" id="differences"></ul>
+    <div class="btnrow">
+      <a class="btn primary" id="export-csv">Download worksheet CSV</a>
+      <button class="btn ghost" type="button" id="print">Print</button>
+    </div>
+
+    <h2 id="s-import">Import</h2>
+    <form id="import-form">
+      <div class="grid3">
+        <div class="field"><label for="i-kind">File</label>
+          <select id="i-kind"><option value="returns">Return figures (GSTR-1 / 3B / 2B)</option><option value="tb">Trial balance</option></select></div>
+        <div class="field"><label for="i-file">Choose a CSV <span class="hint">read in the browser, sent only to this tool</span></label><input type="file" id="i-file" accept=".csv,text/csv,text/plain"></div>
+        <div class="field"><span class="hint" id="i-format"></span></div>
+      </div>
+      <div class="field"><label for="i-csv">…or paste it</label><textarea id="i-csv" rows="6" spellcheck="false"></textarea></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Import</button>
+        <a class="btn ghost" href="/api/sample.csv?kind=returns">Example returns CSV</a>
+        <a class="btn ghost" href="/api/sample.csv?kind=tb">Example trial balance CSV</a>
+      </div>
+    </form>
+    <ul class="findings" id="import-errors"></ul>
+    <p class="hint" id="imported"></p>
+    <div class="btnrow small">
+      <button class="btn ghost danger" type="button" data-clear="GSTR1">Clear GSTR-1</button>
+      <button class="btn ghost danger" type="button" data-clear="GSTR3B">Clear GSTR-3B</button>
+      <button class="btn ghost danger" type="button" data-clear="GSTR2B">Clear GSTR-2B</button>
+      <button class="btn ghost danger" type="button" id="clear-tb">Clear trial balance</button>
+    </div>
+    <details class="assumptions"><summary>Line codes for the returns file</summary><div class="tablewrap"><table class="board" id="line-codes"></table></div></details>
+
+    <h2 id="s-month">Month by month</h2>
+    <p class="hint">GSTR-1 outward supplies (net of credit notes and amendments, including zero-rated) against GSTR-3B 3.1(a)+(b). Differences that net off over the year still need a reason.</p>
+    <div class="tablewrap"><table class="board num" id="outward"></table></div>
+    <h3>ITC: GSTR-2B against GSTR-3B 4(A)(5)</h3>
+    <div class="tablewrap"><table class="board num" id="itc"></table></div>
+
+    <h2 id="s-inputs">Year inputs</h2>
+    <p class="hint">Figures the monthly returns do not carry. Amounts in rupees; leave blank for zero. Lines marked ± take the sign you enter; the rest are entered positive and the form fixes the sign.</p>
+    <form id="inputs-form">
+      <div id="inputs"></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save year inputs</button></div>
+    </form>
+
+    <h2 id="s-tb">Trial balance</h2>
+    <p class="hint">Turnover accounts read credit − debit. Input-tax accounts read debit − credit: give the year's ITC booked, not the closing balance after set-off against output tax. Change a role to fix the tool's guess.</p>
+    <div class="tablewrap"><table class="board num" id="tb"></table></div>
+
+    <h2 id="s-9">GSTR-9</h2>
+    <div id="gstr9"></div>
+    <h2 id="s-9c">GSTR-9C</h2>
+    <div id="gstr9c"></div>
+  </section>
+
+  <div class="note">
+    <p>A preparation aid, not a filing tool and not professional advice. Row references follow the GSTR-9 and GSTR-9C layouts as notified; confirm against the current forms and instructions on the GST portal before filing, and check the thresholds and due dates notified for your year. Nothing is uploaded to the GST portal.</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>Nothing leaves this machine</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

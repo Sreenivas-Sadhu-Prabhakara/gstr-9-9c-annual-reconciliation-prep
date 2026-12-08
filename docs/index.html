@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>GSTR-9/9C Annual Reconciliation Prep · Open MSME</title>
+<meta name="description" content="A free, local tool that takes a year of GSTR-1, GSTR-3B and GSTR-2B figures plus the trial balance, auto-populates the GSTR-9 tables, reconciles turnover and ITC for GSTR-9C, and lists every difference to fix or explain before filing.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> GSTR-9/9C Prep <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Tax · GST · India</p>
+    <h1>Tie a year of GST returns to your books, before you file GSTR-9 and 9C</h1>
+    <p class="lede">The annual return is twelve months of GSTR-1 and GSTR-3B, reconciled against the trial balance, in a spreadsheet nobody can audit — and a single missed invoice becomes an un-reconciled difference you have to explain in GSTR-9C. This tool ingests the year's figures, fills in the GSTR-9 tables, runs the three GSTR-9C reconciliations, and hands you a ranked list of what to fix and what to explain.</p>
+    <div class="who">
+      <span class="pill">Businesses above the annual-return thresholds, and their CAs</span>
+      <span class="pill reg">CGST Act s.44 · rule 80 · GSTR-9 · GSTR-9C</span>
+      <span class="pill">One jar, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p>You open a <strong>workbook</strong> for one GSTIN and one financial year, and import two plain CSV files — the kind a spreadsheet saves.</p>
+    <p><strong>The year's returns</strong>, one row per form, month and return line:</p>
+    <pre>form,month,line,value,igst,cgst,sgst,cess
+GSTR-1,2025-04,B2B,5000000,0,450000,450000,0
+GSTR-1,2025-04,B2C,200000,0,18000,18000,0
+GSTR-3B,2025-04,3.1a,5200000,0,468000,468000,0
+GSTR-3B,2025-04,4A5,,0,270000,270000,0
+GSTR-2B,2025-04,ITC,,0,270000,270000,0</pre>
+    <p>Amounts may also be written the way a spreadsheet prints them — <code>"52,00,000.00"</code>, Indian or Western grouping, with the field in quotes so its commas are not column separators — or in accounting brackets for a negative.</p>
+    <p>Every line of GSTR-1, GSTR-3B and GSTR-2B that GSTR-9 is built from has a code. GSTR-3B codes are the table numbers themselves — <code>3.1a</code>, <code>3.1d</code>, <code>4A5</code>, <code>4B1</code>. A line that carries only a value refuses tax columns, and a line that carries only tax refuses a value, so a column pasted one place to the left is caught rather than silently added. <strong>A file with any bad row is refused whole</strong>, with every error listed by row number — a half-imported year never happens. Importing the same file again is safe: it replaces those month-and-line figures and leaves everything else alone.</p>
+    <p><strong>The trial balance</strong>, closing balances, with the role each account plays in GSTR-9C:</p>
+    <pre>account,debit,credit,role
+Sales - Domestic,0,"6,28,00,000.00",TURNOVER
+Sales - Export,0,"30,00,000.00",TURNOVER
+Input CGST,"32,83,000.00",0,ITC_CGST
+Input SGST,"32,83,000.00",0,ITC_SGST
+Purchases,"3,60,00,000.00",0,NONE</pre>
+    <p>Leave the role blank and the tool guesses from the account name — then you confirm or change it in the table, because the guess is only a guess. Turnover reads as credit minus debit; input tax as debit minus credit.</p>
+
+    <h3>It fills in GSTR-9</h3>
+    <p>Table 4 (outward supplies on which tax is payable, 4A–4N with the sub-totals), table 5 (supplies on which tax is not payable, 5A–5N including total turnover 5N), table 6 (ITC availed, 6A–6O, with the 6J difference that should be zero), table 7 (reversals by rule, 7A–7J), table 8 (the GSTR-2B comparison, 8A–8K) and table 9 (tax paid). <strong>Every row says where its figure came from</strong> — "GSTR-1 B2B", "GSTR-3B 4(A)(5)", "4(A)(3) − 6C", "6B+6H" — or "your figure" for the handful of break-ups that exist nowhere in the monthly returns and only you can supply: ITC on capital goods and input services, reclaimed ITC, reversals by rule, ITC availed next year, IGST paid on bills of entry.</p>
+
+    <h3>It reconciles for GSTR-9C</h3>
+    <p>Part A, the three reconciliations the books drive: <strong>table 5</strong> gross turnover from the audited financial statements to the annual return, through the adjustments 5B–5O (unbilled revenue at both ends, unadjusted advances, deemed supply under Schedule I, credit notes, trade discounts, composition period, section 15 adjustments, foreign exchange); <strong>table 7</strong> taxable turnover; <strong>table 12</strong> net input tax credit, books against the return. Each ends in its un-reconciled figure — 5R, 7G, 12F — which is exactly what GSTR-9C asks you to explain.</p>
+
+    <h3>It lists the differences</h3>
+    <p>Each with the amount, the head-wise break-up (IGST / CGST / SGST / cess) and what to do about it:</p>
+    <ul>
+      <li><strong>ACTION</strong> — likely wrong, or tax short-paid. Fix or pay before filing.</li>
+      <li><strong>EXPLAIN</strong> — a genuine difference, to be explained in table 6, 8 or 13 of GSTR-9C.</li>
+      <li><strong>CHECK</strong> — worth a look; often fine.</li>
+    </ul>
+    <p>It compares GSTR-1 against GSTR-3B 3.1(a)+(b) <em>month by month and for the year as a whole</em> (because monthly differences that net off over the year mean something different from ones that do not), GSTR-2B against GSTR-3B 4(A)(5) month by month, and runs GSTR-9's own internal checks: table 8D, table 8I, tax payable against tax paid, tax on supplies (4N) against tax payable in table 9, reversals by rule against GSTR-3B 4(B), a break-up larger than the total it belongs to, and CGST unequal to SGST — the shape of a typing slip, since intra-state tax splits equally. It also flags months with no figures imported, and a trial balance that does not balance. Differences below your rounding tolerance (₹1 by default) are ignored.</p>
+
+    <h2>Worked example</h2>
+    <p>The tool ships with a made-up engineering firm, FY 2025-26, with the kinds of gaps a real year has. Load it with one click. Turnover comes out at <strong>₹6,55,20,000</strong> in GSTR-9 5N — above both thresholds, so GSTR-9 and a self-certified GSTR-9C are both in scope. Nine differences come back:</p>
+    <pre>ACTION  1 vs 3B 2025-10  GSTR-1 and GSTR-3B differ for October 2025
+        value 1,00,000.00 · tax 18,000.00
+EXPLAIN 1 vs 3B 2026-01  GSTR-1 and GSTR-3B differ for January 2026
+        value -1,00,000.00 · tax -18,000.00
+ACTION  1 vs 3B 2026-02  GSTR-1 and GSTR-3B differ for February 2026
+        value 2,00,000.00 · tax 36,000.00
+ACTION  1 vs 3B year     ... and the year as a whole: tax 36,000.00
+ACTION  8D               ITC availed exceeds GSTR-2B: tax -40,000.00
+ACTION  4N vs 9          Tax on supplies and tax payable differ: 36,000.00
+ACTION  9C 5R            Un-reconciled gross turnover: -75,000.00
+ACTION  9C 7G            Un-reconciled taxable turnover: -75,000.00
+CHECK   2B vs 3B 2025-12 More ITC availed than GSTR-2B shows</pre>
+    <p>Read together they tell one story. A ₹1 lakh invoice was left out of October's GSTR-3B and caught up in January — two monthly differences that cancel, so the year-level figure does not carry them: that one is <em>explained</em>, not fixed. February's ₹2 lakh was never paid: it survives into the year total and into "4N vs 9", and it is tax short-paid, to be paid with interest through FORM GST DRC-03. December's ₹20,000 of ITC was availed ahead of GSTR-2B. And ₹75,000 of scrap sales sits in the books but in no return — which is why books turnover (5P ₹6,55,95,000) is above the return (5Q ₹6,55,20,000), and why the same ₹75,000 reappears as un-reconciled <em>taxable</em> turnover in 7G.</p>
+    <p>Table 12 reconciles to zero: books ITC of ₹65,66,000 less ₹30,000 booked in March but claimed in April equals the ₹65,36,000 net ITC the annual return claims in 7J. That is what a reconciled line looks like — and the ₹30,000 is a figure you enter, because no monthly return knows it.</p>
+
+    <h2>What is yours to supply</h2>
+    <p>Three kinds of figure cannot come from the monthly returns, and the tool asks for them rather than inventing them: the <strong>ITC break-ups</strong> GSTR-9 table 6 wants (capital goods, input services, reclaimed ITC, reverse charge from unregistered persons), the <strong>reversals by rule</strong> for table 7 (rules 37, 39, 42, 43 and section 17(5)), and the <strong>GSTR-9C adjustments</strong> in 5B–5O and 12B–12C. Each sits against its own row reference, and each starts at zero.</p>
+
+    <h2>The rules it implements</h2>
+    <div class="tablewrap">
+    <table class="breakdown">
+      <tr><td><strong>Rule</strong></td><td><strong>Source</strong></td></tr>
+      <tr><td>Annual return for the financial year, by 31 December following its end</td><td>CGST Act, <strong>section 44</strong> — extensions come by notification, so check the date for your year</td></tr>
+      <tr><td>Self-certified reconciliation statement above the notified turnover</td><td>CGST Act, <strong>section 44</strong> (as amended by the Finance Act 2021); the form is <strong>GSTR-9C</strong></td></tr>
+      <tr><td>The GSTR-9 and GSTR-9C layouts the row references follow</td><td>CGST Rules, <strong>rule 80</strong></td></tr>
+      <tr><td>ITC restricted to invoices the supplier has furnished</td><td>CGST Act, <strong>section 16(2)(aa)</strong> — named in the 8D difference</td></tr>
+      <tr><td>Blocked credits (GSTR-9 row 7E)</td><td>CGST Act, <strong>section 17(5)</strong></td></tr>
+      <tr><td>Reversals in GSTR-9 rows 7A–7D</td><td>CGST Rules, <strong>rules 37, 39, 42 and 43</strong></td></tr>
+      <tr><td>Value of supply (GSTR-9C row 5M); deemed supply (row 5D)</td><td>CGST Act, <strong>section 15</strong>; <strong>Schedule I</strong></td></tr>
+      <tr><td>Additional liability found while preparing the return is paid through <strong>FORM GST DRC-03</strong></td><td>CGST Rules — named in the difference text, not computed</td></tr>
+    </table>
+    </div>
+    <p><strong>Thresholds and the due date are parameters, not constants.</strong> The defaults — ₹2 crore for GSTR-9, ₹5 crore for GSTR-9C — are the ones in force at the time of writing. Both are set by notification and have changed before. They sit in the workbook form, labelled <em>check current rules</em>, and you can edit them. The tool states no tax rate at all: every tax figure comes from the returns you import.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One jar, nothing outside the JDK — no Spring, no runtime dependencies. With Java 21 or later and Maven:</p>
+    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/gstr-9-9c-annual-reconciliation-prep
+cd gstr-9-9c-annual-reconciliation-prep
+mvn -q package
+java -jar target/gstr-9-9c-annual-reconciliation-prep.jar
+
+# choose a different port or data file
+java -jar target/gstr-9-9c-annual-reconciliation-prep.jar -addr 127.0.0.1:9000 -data ~/gstr9.json
+
+# run the tests
+mvn -q test</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>. Click <em>Load the worked example</em> to see the year above, and <em>Download the sample CSV</em> in the import panel for the exact column layout.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file at the path given by <code>-data</code>, shown in the interface. Writes are atomic — a temporary file in the same folder, renamed into place — with owner-only permissions, and a refused change is rolled back so memory and disk never disagree. Back it up by copying the file.</p>
+    <p>Money is held as <strong>whole paise in a 64-bit integer</strong>, never a binary float, so ₹6,55,20,000.00 is exactly that and sub-totals add up to the paise. Amounts parse with Indian or Western digit grouping, a leading minus or accounting brackets, and at most two decimals — a third decimal is refused rather than silently rounded.</p>
+    <p>The tool makes <strong>no outbound network call of any kind</strong>: no account, no telemetry, no update check, no third-party script or font, and no connection to the GST portal. Your returns and your trial balance do not leave the machine.</p>
+
+    <h2>Scope and accuracy</h2>
+    <div class="note">
+      <p>This is a <strong>preparation aid, not a filing tool and not professional advice</strong>. It does not connect to the GST portal, does not generate the JSON the portal accepts, and files nothing.</p>
+      <p>It works on totals per month per return line, which you export from your accounting software or read off the filed returns. It does not read invoices or portal downloads, and does not match invoice by invoice. One GSTIN per workbook, which is how GSTR-9 is filed; aggregate turnover across the PAN is a figure you enter, for the applicability check only. Quarterly (QRMP) filers enter each quarter's figures in its last month.</p>
+      <p>Not covered: the rate-wise and particulars tables — GSTR-9 tables 10–14 and 15–18, and the transition-credit rows 6K and 6L, which concern only the first years of GST; and the GSTR-9C tables where the explanations go (6, 8, 9, 10, 11, 13, 14, 15, 16). This tool hands you the un-reconciled figures; writing the reasons is yours. The composition taxpayer's annual return (GSTR-9A) and the e-commerce operator's statement (GSTR-9B) are not covered either.</p>
+      <p>It knows only the figures you import. A return filed wrongly, or an account given the wrong role in the trial balance, stays wrong — the tool shows you a difference, not the truth. Thresholds, due dates and form layouts change by notification: confirm against the current forms and instructions on the GST portal before filing.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
