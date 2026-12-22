@@ -41,7 +41,7 @@
   <section class="panel" id="list-panel">
     <h2>Workbooks</h2>
     <p class="hint">One workbook per GSTIN per financial year. Stored on this machine in <span id="data-file" class="path"></span></p>
-    <div class="tablewrap"><table class="board" id="workbooks"></table></div>
+    <div tabindex="0" class="tablewrap"><table class="board" id="workbooks"></table></div>
     <div class="btnrow">
       <button class="btn ghost" type="button" id="new-workbook">New workbook</button>
       <button class="btn ghost" type="button" id="load-sample">Load the worked example</button>
@@ -103,13 +103,13 @@
       <button class="btn ghost danger" type="button" data-clear="GSTR2B">Clear GSTR-2B</button>
       <button class="btn ghost danger" type="button" id="clear-tb">Clear trial balance</button>
     </div>
-    <details class="assumptions"><summary>Line codes for the returns file</summary><div class="tablewrap"><table class="board" id="line-codes"></table></div></details>
+    <details class="assumptions"><summary>Line codes for the returns file</summary><div tabindex="0" class="tablewrap"><table class="board" id="line-codes"></table></div></details>
 
     <h2 id="s-month">Month by month</h2>
     <p class="hint">GSTR-1 outward supplies (net of credit notes and amendments, including zero-rated) against GSTR-3B 3.1(a)+(b). Differences that net off over the year still need a reason.</p>
-    <div class="tablewrap"><table class="board num" id="outward"></table></div>
+    <div tabindex="0" class="tablewrap"><table class="board num" id="outward"></table></div>
     <h3>ITC: GSTR-2B against GSTR-3B 4(A)(5)</h3>
-    <div class="tablewrap"><table class="board num" id="itc"></table></div>
+    <div tabindex="0" class="tablewrap"><table class="board num" id="itc"></table></div>
 
     <h2 id="s-inputs">Year inputs</h2>
     <p class="hint">Figures the monthly returns do not carry. Amounts in rupees; leave blank for zero. Lines marked ± take the sign you enter; the rest are entered positive and the form fixes the sign.</p>
@@ -120,7 +120,7 @@
 
     <h2 id="s-tb">Trial balance</h2>
     <p class="hint">Turnover accounts read credit − debit. Input-tax accounts read debit − credit: give the year's ITC booked, not the closing balance after set-off against output tax. Change a role to fix the tool's guess.</p>
-    <div class="tablewrap"><table class="board num" id="tb"></table></div>
+    <div tabindex="0" class="tablewrap"><table class="board num" id="tb"></table></div>
 
     <h2 id="s-9">GSTR-9</h2>
     <div id="gstr9"></div>

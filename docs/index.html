@@ -40,7 +40,7 @@
     <h2>What it does</h2>
     <p>You open a <strong>workbook</strong> for one GSTIN and one financial year, and import two plain CSV files — the kind a spreadsheet saves.</p>
     <p><strong>The year's returns</strong>, one row per form, month and return line:</p>
-    <pre>form,month,line,value,igst,cgst,sgst,cess
+    <pre tabindex="0">form,month,line,value,igst,cgst,sgst,cess
 GSTR-1,2025-04,B2B,5000000,0,450000,450000,0
 GSTR-1,2025-04,B2C,200000,0,18000,18000,0
 GSTR-3B,2025-04,3.1a,5200000,0,468000,468000,0
@@ -49,7 +49,7 @@ GSTR-2B,2025-04,ITC,,0,270000,270000,0</pre>
     <p>Amounts may also be written the way a spreadsheet prints them — <code>"52,00,000.00"</code>, Indian or Western grouping, with the field in quotes so its commas are not column separators — or in accounting brackets for a negative.</p>
     <p>Every line of GSTR-1, GSTR-3B and GSTR-2B that GSTR-9 is built from has a code. GSTR-3B codes are the table numbers themselves — <code>3.1a</code>, <code>3.1d</code>, <code>4A5</code>, <code>4B1</code>. A line that carries only a value refuses tax columns, and a line that carries only tax refuses a value, so a column pasted one place to the left is caught rather than silently added. <strong>A file with any bad row is refused whole</strong>, with every error listed by row number — a half-imported year never happens. Importing the same file again is safe: it replaces those month-and-line figures and leaves everything else alone.</p>
     <p><strong>The trial balance</strong>, closing balances, with the role each account plays in GSTR-9C:</p>
-    <pre>account,debit,credit,role
+    <pre tabindex="0">account,debit,credit,role
 Sales - Domestic,0,"6,28,00,000.00",TURNOVER
 Sales - Export,0,"30,00,000.00",TURNOVER
 Input CGST,"32,83,000.00",0,ITC_CGST
@@ -74,7 +74,7 @@ Purchases,"3,60,00,000.00",0,NONE</pre>
 
     <h2>Worked example</h2>
     <p>The tool ships with a made-up engineering firm, FY 2025-26, with the kinds of gaps a real year has. Load it with one click. Turnover comes out at <strong>₹6,55,20,000</strong> in GSTR-9 5N — above both thresholds, so GSTR-9 and a self-certified GSTR-9C are both in scope. Nine differences come back:</p>
-    <pre>ACTION  1 vs 3B 2025-10  GSTR-1 and GSTR-3B differ for October 2025
+    <pre tabindex="0">ACTION  1 vs 3B 2025-10  GSTR-1 and GSTR-3B differ for October 2025
         value 1,00,000.00 · tax 18,000.00
 EXPLAIN 1 vs 3B 2026-01  GSTR-1 and GSTR-3B differ for January 2026
         value -1,00,000.00 · tax -18,000.00
@@ -93,7 +93,7 @@ CHECK   2B vs 3B 2025-12 More ITC availed than GSTR-2B shows</pre>
     <p>Three kinds of figure cannot come from the monthly returns, and the tool asks for them rather than inventing them: the <strong>ITC break-ups</strong> GSTR-9 table 6 wants (capital goods, input services, reclaimed ITC, reverse charge from unregistered persons), the <strong>reversals by rule</strong> for table 7 (rules 37, 39, 42, 43 and section 17(5)), and the <strong>GSTR-9C adjustments</strong> in 5B–5O and 12B–12C. Each sits against its own row reference, and each starts at zero.</p>
 
     <h2>The rules it implements</h2>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
     <table class="breakdown">
       <tr><td><strong>Rule</strong></td><td><strong>Source</strong></td></tr>
       <tr><td>Annual return for the financial year, by 31 December following its end</td><td>CGST Act, <strong>section 44</strong> — extensions come by notification, so check the date for your year</td></tr>
@@ -110,7 +110,7 @@ CHECK   2B vs 3B 2025-12 More ITC availed than GSTR-2B shows</pre>
 
     <h2>Install &amp; run</h2>
     <p>One jar, nothing outside the JDK — no Spring, no runtime dependencies. With Java 21 or later and Maven:</p>
-    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/gstr-9-9c-annual-reconciliation-prep
+    <pre tabindex="0">git clone https://github.com/Sreenivas-Sadhu-Prabhakara/gstr-9-9c-annual-reconciliation-prep
 cd gstr-9-9c-annual-reconciliation-prep
 mvn -q package
 java -jar target/gstr-9-9c-annual-reconciliation-prep.jar
