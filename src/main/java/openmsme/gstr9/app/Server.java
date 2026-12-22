@@ -208,9 +208,10 @@ final class Server {
                         try {
                             w.setInput(in, Codec.typed(Codec.asMap(e.getValue())));
                         } catch (IllegalArgumentException bad) {
-                            throw new IllegalArgumentException(in.ref() + " " + in.label() + ": " + bad.getMessage());
+                            throw new IllegalArgumentException(in.ref() + " " + in.label(w.fy()) + ": " + bad.getMessage());
                         }
                     }
+                    w.setInputsReviewed(true);
                 });
                 sendJson(ex, 200, view(id));
             }

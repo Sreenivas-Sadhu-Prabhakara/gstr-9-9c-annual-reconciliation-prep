@@ -32,6 +32,8 @@ public final class Workbook {
     private long gstr9cThreshold = DEFAULT_GSTR9C_THRESHOLD;
     /** Aggregate turnover on the PAN across all GSTINs, if the preparer gives it; -1 = use this GSTIN's 5N. */
     private long aggregateTurnover = -1;
+    /** False when the saved year inputs were last looked at under an earlier form layout. */
+    private boolean inputsReviewed = true;
 
     public Workbook(String id, String gstin, String legalName, FinancialYear fy) {
         this.id = id;
@@ -49,6 +51,16 @@ public final class Workbook {
         }
         if (this.fy != null && !this.fy.equals(fy) && !entries.isEmpty()) {
             throw new IllegalStateException("clear the imported return figures before changing the financial year");
+        }
+        if (this.fy != null) {
+            for (Input in : inputs.keySet()) {
+                if (!in.appliesTo(fy)) {
+                    throw new IllegalStateException("clear the figure in row " + in.ref() + " first: GSTR-9 for " + fy + " has no such row");
+                }
+            }
+            if (FormLayout.of(this.fy) != FormLayout.of(fy) && !inputs.isEmpty()) {
+                this.inputsReviewed = false;
+            }
         }
         this.gstin = g;
         this.legalName = legalName == null ? "" : legalName.trim();
@@ -81,6 +93,18 @@ public final class Workbook {
         return fy;
     }
 
+    public FormLayout layout() {
+        return FormLayout.of(fy);
+    }
+
+    public boolean inputsReviewed() {
+        return inputsReviewed;
+    }
+
+    public void setInputsReviewed(boolean reviewed) {
+        this.inputsReviewed = reviewed;
+    }
+
     public long tolerance() {
         return tolerance;
     }
@@ -105,6 +129,7 @@ public final class Workbook {
             throw new IllegalArgumentException(month + " is outside financial year " + fy + " (April " + fy.startYear()
                     + " to March " + (fy.startYear() + 1) + ")");
         }
+        line.checkYear(fy);
         line.check(a);
         TreeMap<YearMonth, Amount> byMonth = entries.computeIfAbsent(line, k -> new TreeMap<>());
         if (a.isZero()) {
@@ -156,6 +181,9 @@ public final class Workbook {
 
     public void setInput(Input in, Amount a) {
         Amount kept = in.check(a);
+        if (!kept.isZero() && !in.appliesTo(fy)) {
+            throw new IllegalArgumentException("GSTR-9 for " + fy + " has no such row");
+        }
         if (kept.isZero()) {
             inputs.remove(in);
         } else {

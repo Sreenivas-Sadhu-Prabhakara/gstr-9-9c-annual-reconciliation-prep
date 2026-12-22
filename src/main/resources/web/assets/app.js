@@ -158,6 +158,7 @@
     showHeader(v);
     byId("workbook-panel").hidden = false;
     drawVerdict(); drawDifferences(); drawImported(); drawOutward(); drawItc(); drawInputs(); drawTb();
+    byId("layout-note").textContent = "Form layout in use from FY " + v.layout.since + " (" + v.layout.source + "). " + v.layout.note;
     drawSheet(byId("gstr9"), v.gstr9); drawSheet(byId("gstr9c"), v.gstr9c);
     byId("export-csv").href = "/api/export.csv" + q({ id: v.id });
   }

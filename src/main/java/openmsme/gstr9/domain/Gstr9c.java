@@ -16,6 +16,7 @@ public final class Gstr9c {
 
     public static Sheet compute(Workbook w, Sheet gstr9) {
         Sheet s = new Sheet("GSTR-9C reconciliation statement " + w.fy());
+        boolean split = w.layout().has(FormLayout.CURRENT_YEAR_ITC);
 
         // ---- Table 5: gross turnover ----
         s.table("5", "Reconciliation of gross turnover: audited financial statements to the annual return");
@@ -41,8 +42,16 @@ public final class Gstr9c {
                 gstr9.get("5D").plus(gstr9.get("5E")).plus(gstr9.get("5F")), VALUE, "GSTR-9 5D+5E+5F");
         Amount c7 = s.add("7", "7C", "Zero-rated supplies without payment of tax", gstr9.get("5A").plus(gstr9.get("5B")), VALUE, "GSTR-9 5A+5B");
         Amount d7 = s.add("7", "7D", "Supplies on which tax is to be paid by the recipient on reverse charge", gstr9.get("5C"), VALUE, "GSTR-9 5C");
-        Amount e7 = s.total("7", "7E", "Taxable turnover as per adjustments above (A - B - C - D)", a7.minus(b7).minus(c7).minus(d7), VALUE, "A-B-C-D");
-        Amount f7 = s.add("7", "7F", "Taxable turnover as per liability declared in the annual return", gstr9.get("4N").minus(gstr9.get("4G")), VALUE, "GSTR-9 4N-4G");
+        // 5C1 came a year before 7D1: for FY 2023-24 the 9C has no row to take it out, and 7F is still 4N - 4G.
+        Amount d17 = Amount.ZERO;
+        if (split) {
+            d17 = s.add("7", "7D1", "Supplies on which tax is to be paid by e-commerce operators under section 9(5) (supplier to report)",
+                    gstr9.get("5C1"), VALUE, "GSTR-9 5C1");
+        }
+        Amount e7 = s.total("7", "7E", "Taxable turnover as per adjustments above (A - B - C - D" + (split ? " - D1)" : ")"),
+                a7.minus(b7).minus(c7).minus(d7).minus(d17), VALUE, split ? "A-B-C-D-D1" : "A-B-C-D");
+        Amount f7 = s.add("7", "7F", "Taxable turnover as per liability declared in the annual return",
+                gstr9.get("4N").minus(gstr9.get("4G")).minus(split ? gstr9.get("4G1") : Amount.ZERO), VALUE, split ? "GSTR-9 4N-4G-4G1" : "GSTR-9 4N-4G");
         s.total("7", "7G", "Un-reconciled taxable turnover (F - E)", f7.minus(e7), VALUE, "F-E; explain in table 8");
 
         // ---- Table 12: input tax credit ----

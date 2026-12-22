@@ -1,6 +1,7 @@
 package openmsme.gstr9.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -91,6 +92,14 @@ class ServerTest {
         HttpResponse<String> badIn = call("PUT", "/api/inputs?id=W1", json(Map.of("REV_RULE42", Map.of("cgst", "-5"))));
         assertEquals(400, badIn.statusCode());
         assertTrue(badIn.body().contains("7C"));
+
+        assertTrue(in.body().contains("\"ref\":\"6A1\""));
+        call("POST", "/api/workbook", json(Map.of("gstin", "29AAAAA0000A1Z5", "legalName", "Test", "fy", "2023-24")));
+        HttpResponse<String> old = call("PUT", "/api/inputs?id=W2", json(Map.of("ITC_PREV_FY", Map.of("igst", "5"))));
+        assertEquals(400, old.statusCode());
+        assertTrue(old.body().contains("no such row"), old.body());
+        assertFalse(call("GET", "/api/workbook?id=W2", null).body().contains("\"ref\":\"6A1\""));
+        call("DELETE", "/api/workbook?id=W2", null);
 
         HttpResponse<String> x = call("GET", "/api/export.csv?id=W1", null);
         assertEquals(200, x.statusCode());

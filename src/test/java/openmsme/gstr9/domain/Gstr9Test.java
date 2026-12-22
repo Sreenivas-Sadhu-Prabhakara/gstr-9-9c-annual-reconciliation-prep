@@ -90,8 +90,8 @@ class Gstr9Test {
         assertEquals(Amount.ofTax(1_090_00, 560_00, 560_00, 25_00), s.get("6O"));
         assertEquals(Amount.ofTax(0, 50_00, 50_00, 0), s.get("7I"));
         assertEquals(Amount.ofTax(1_090_00, 510_00, 510_00, 25_00), s.get("7J"));
-        assertEquals(Amount.ofTax(100_00, 500_00, 500_00, 20_00), s.get("8B"), "6B + 6H");
-        assertEquals(Amount.ofTax(0, 5_00, 5_00, 0), s.get("8D"));
+        assertEquals(Amount.ofTax(100_00, 500_00, 500_00, 20_00), s.get("8B").plus(s.get("6H")), "8B is 6B alone");
+        assertEquals(Amount.ofTax(0, 35_00, 35_00, 0), s.get("8D"));
         assertEquals(Amount.ofTax(900_00, 0, 0, 0), s.get("8H"));
         assertEquals(Amount.ofTax(50_00, 0, 0, 0), s.get("8I"));
         assertEquals(Amount.ofTax(50_00, 5_00, 5_00, 0), s.get("8K"));

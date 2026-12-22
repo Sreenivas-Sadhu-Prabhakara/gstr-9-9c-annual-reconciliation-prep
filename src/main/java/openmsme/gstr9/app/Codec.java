@@ -70,6 +70,7 @@ final class Codec {
         m.put("gstr9Threshold", w.gstr9Threshold());
         m.put("gstr9cThreshold", w.gstr9cThreshold());
         m.put("aggregateTurnover", w.aggregateTurnover());
+        m.put("inputsReviewed", w.inputsReviewed());
         List<Object> entries = new ArrayList<>();
         w.entries().forEach((line, byMonth) -> byMonth.forEach((month, a) -> {
             Map<String, Object> e = paise(a);
@@ -106,6 +107,8 @@ final class Codec {
         if (inputs != null) {
             asMap(inputs).forEach((k, v) -> w.setInput(Input.valueOf(k), paise(asMap(v))));
         }
+        // Files from before the FY 2024-25 form was known have no such key: ask the preparer to look again.
+        w.setInputsReviewed(Boolean.TRUE.equals(m.get("inputsReviewed")));
         for (Object o : list(m, "trialBalance")) {
             Map<String, Object> a = asMap(o);
             w.putAccount(new TbAccount(str(a, "name"), lng(a, "debit", 0), lng(a, "credit", 0), TbAccount.Role.valueOf(str(a, "role"))));
@@ -204,6 +207,7 @@ final class Codec {
             diffs.add(dm);
         }
         m.put("differences", diffs);
+        m.put("layout", Map.of("since", w.layout().firstYear().toString(), "note", w.layout().note(), "source", w.layout().source()));
         m.put("gstr9", sheet(r.gstr9()));
         m.put("gstr9c", sheet(r.gstr9c()));
 
@@ -234,11 +238,14 @@ final class Codec {
 
         List<Object> inputs = new ArrayList<>();
         for (Input in : Input.values()) {
+            if (!in.appliesTo(w.fy())) {
+                continue;
+            }
             Map<String, Object> im = new LinkedHashMap<>();
             im.put("code", in.name());
             im.put("form", in.form());
             im.put("ref", in.ref());
-            im.put("label", in.label());
+            im.put("label", in.label(w.fy()));
             im.put("shape", in.shape().name());
             im.put("sign", in.sign());
             im.put("amount", rupees(w.input(in)));

@@ -55,6 +55,7 @@ public final class CsvImport {
                             + " (amendments made in the next year's returns are entered in the month they relate to)");
                 }
                 Line line = Line.parse(form, cell(row, 2));
+                line.checkYear(w.fy());
                 Amount a = line.check(new Amount(Money.parse(cell(row, 3)), Money.parse(cell(row, 4)), Money.parse(cell(row, 5)),
                         Money.parse(cell(row, 6)), Money.parse(cell(row, 7))));
                 sums.computeIfAbsent(line, k -> new LinkedHashMap<>()).merge(month, a, Amount::plus);

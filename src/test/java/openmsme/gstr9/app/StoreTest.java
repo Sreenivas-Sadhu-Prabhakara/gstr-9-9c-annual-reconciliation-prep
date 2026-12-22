@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import openmsme.gstr9.domain.Input;
 import openmsme.gstr9.domain.Reconciler;
 import openmsme.gstr9.domain.Sample;
 import openmsme.gstr9.domain.TbAccount;
@@ -51,6 +52,38 @@ class StoreTest {
         assertTrue(Files.readString(f).contains("\"format\": 1"));
         // ids keep counting after a reload
         assertEquals("W2", again.write(b -> b.create("29BBBBB1111B1Z5", "", Sample.FY).id()));
+    }
+
+    /** A file written by the version published before 22 December 2026 has no inputsReviewed key. */
+    private static final String OLD_FILE = """
+            {"format":1,"nextId":3,"workbooks":[
+            {"id":"W1","gstin":"29AAAAA0000A1Z5","legalName":"A","fy":"2025-26","tolerance":100,"gstr9Threshold":2000000000,
+             "gstr9cThreshold":5000000000,"aggregateTurnover":-1,"entries":[{"igst":100000,"line":"T4A5","month":"2025-05"}],
+             "inputs":{"ITC_RECLAIMED":{"igst":10000},"REV_OTHER":{"igst":500}},"trialBalance":[]},
+            {"id":"W2","gstin":"29AAAAA0000A1Z5","legalName":"A","fy":"2023-24","tolerance":100,"gstr9Threshold":2000000000,
+             "gstr9cThreshold":5000000000,"aggregateTurnover":-1,"entries":[{"igst":100000,"line":"T4A5","month":"2023-05"}],
+             "inputs":{"ITC_RECLAIMED":{"igst":10000}},"trialBalance":[]}]}
+            """;
+
+    @Test
+    void aFileFromThePublishedVersionOpensUnchangedAndNamesWhatToLookAtAgain() throws IOException {
+        Path f = dir.resolve("data.json");
+        Files.writeString(f, OLD_FILE);
+        Store s = Store.open(f);
+        for (int turn = 0; turn < 2; turn++) {
+            Workbook now = s.read(b -> b.get("W1"));
+            assertEquals(100_00, now.input(Input.ITC_RECLAIMED).igst());
+            assertEquals(5_00, now.input(Input.REV_OTHER).igst());
+            assertTrue(Reconciler.run(now).differences().stream()
+                    .anyMatch(d -> d.ref().equals("Form") && d.detail().contains("6H 100.00, 7H 5.00")));
+            Workbook before = s.read(b -> b.get("W2"));
+            assertEquals(1_000_00, Reconciler.run(before).gstr9().get("8B").igst(), "FY 2023-24 keeps 6B + 6H");
+            assertFalse(Reconciler.run(before).differences().stream().anyMatch(d -> d.ref().equals("Form")));
+            s.update(b -> b.get("W1").setSettings(200, 1, 2, -1)); // a save that is not a review keeps the notice
+            s = Store.open(f);
+        }
+        s.update(b -> b.get("W1").setInputsReviewed(true));
+        assertTrue(Store.open(f).read(b -> b.get("W1")).inputsReviewed());
     }
 
     @Test

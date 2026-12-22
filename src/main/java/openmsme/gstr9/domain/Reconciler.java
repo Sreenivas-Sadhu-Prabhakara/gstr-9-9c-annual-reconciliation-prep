@@ -49,6 +49,7 @@ public final class Reconciler {
         List<Difference> diffs = new ArrayList<>();
         long tol = w.tolerance();
 
+        savedUnderOldLayout(w, diffs);
         coverage(w, diffs);
         for (MonthRow m : outward) {
             if ((m.hasGstr1() || m.hasGstr3b()) && !m.diff().within(tol)) {
@@ -114,6 +115,27 @@ public final class Reconciler {
         return out;
     }
 
+    /** Year inputs whose meaning, or the row they belong in, changed with the FY 2024-25 form. */
+    private static final Input[] REREAD = {Input.ITC_RECLAIMED, Input.ITC_OTHER, Input.REV_RULE37, Input.REV_OTHER, Input.ITC_NEXT_FY,
+            Input.IGST_IMPORTS_PAID, Input.IMPORT_NOT_AVAILED, Input.ITC_EARLIER_FY};
+
+    private static void savedUnderOldLayout(Workbook w, List<Difference> diffs) {
+        if (w.inputsReviewed() || !w.layout().has(FormLayout.CURRENT_YEAR_ITC) || (w.entries().isEmpty() && w.inputs().isEmpty())) {
+            return;
+        }
+        List<String> saved = new ArrayList<>();
+        for (Input in : REREAD) {
+            if (!w.input(in).isZero()) {
+                saved.add(in.ref() + " " + Money.format(w.input(in).tax()));
+            }
+        }
+        diffs.add(new Difference(Severity.ACTION, "Form", "This workbook was filled in for the form used up to FY 2023-24", Amount.ZERO, Line.Kind.VALUE,
+                "From FY 2024-25 the form has new rows (" + w.layout().source() + "). Your saved figures are unchanged, but 8B no longer counts 6H, "
+                        + "and last year's credit must be taken out of 6B and 7J through the new row 6A1. "
+                        + (saved.isEmpty() ? "" : "Look again at the figures you saved in " + String.join(", ", saved) + ": some may belong in 6A1, 7A1, 7A2 or 8H1. ")
+                        + "Go to Year inputs, correct what needs it and press Save year inputs. This line then goes."));
+    }
+
     private static void coverage(Workbook w, List<Difference> diffs) {
         for (Line.Form f : new Line.Form[] {Line.Form.GSTR1, Line.Form.GSTR3B, Line.Form.GSTR2B}) {
             if (!w.hasForm(f)) {
@@ -138,9 +160,10 @@ public final class Reconciler {
     }
 
     private static void gstr9Checks(Workbook w, Sheet g9, List<Difference> diffs, long tol) {
+        boolean split = w.layout().has(FormLayout.CURRENT_YEAR_ITC);
         if (negative(g9.get("6B-I"))) {
             diffs.add(new Difference(Severity.ACTION, "6B", "ITC break-up exceeds the 6B total", g9.get("6B-I"), Line.Kind.TAX,
-                    "Capital goods plus input services entered for 6B are more than GSTR-3B 4(A)(5) less reclaimed ITC, so 'inputs' comes out negative. Recheck the break-up."));
+                    "Capital goods plus input services entered for 6B are more than GSTR-3B 4(A)(5) less reclaimed ITC" + (split ? " and last year's ITC (6A1)" : "") + ", so 'inputs' comes out negative. Recheck the break-up."));
         }
         if (negative(g9.get("6D"))) {
             diffs.add(new Difference(Severity.ACTION, "6C/6D", "Reverse-charge ITC from unregistered persons exceeds 3B 4(A)(3)", g9.get("6D"), Line.Kind.TAX,
@@ -150,29 +173,42 @@ public final class Reconciler {
             diffs.add(new Difference(Severity.ACTION, "6H", "Reclaimed ITC exceeds GSTR-3B 4(A)(5)", w.input(Input.ITC_RECLAIMED), Line.Kind.TAX,
                     "Reclaimed ITC is reported inside 4(A)(5) of GSTR-3B, so it cannot exceed it."));
         }
+        if (split && !negative(w.total(Line.T4A5).minus(w.input(Input.ITC_RECLAIMED))) && negative(g9.get("6B"))) {
+            diffs.add(new Difference(Severity.ACTION, "6A1", "Last year's ITC plus reclaimed ITC exceeds GSTR-3B 4(A)(5)", g9.get("6B"), Line.Kind.TAX,
+                    "The part of 6A1 taken through 4(A)(5) and the reclaims in 6H are both inside GSTR-3B 4(A)(5), so together they cannot exceed it. Check that no reclaim is entered in both."));
+        }
+        if (split && negative(g9.get("6E"))) {
+            diffs.add(new Difference(Severity.ACTION, "6A1", "Last year's import credit exceeds GSTR-3B 4(A)(1)", g9.get("6E"), Line.Kind.TAX,
+                    "The import part of 6A1 is inside GSTR-3B 4(A)(1); it cannot be more than the whole."));
+        }
         Amount rev3b = w.total(Line.T4B1).plus(w.total(Line.T4B2));
         Amount rev9 = g9.get("7I");
         if (!rev9.minus(rev3b).within(tol)) {
             diffs.add(new Difference(Severity.EXPLAIN, "7I", "Reversals by reason do not add up to GSTR-3B 4(B)", rev9.minus(rev3b), Line.Kind.TAX,
                     "Table 7 (reversals split by rule) totals differently from GSTR-3B 4(B)(1)+4(B)(2) for the year ("
-                            + Money.format(rev9.tax()) + " against " + Money.format(rev3b.tax()) + " in tax). Split every 3B reversal into 7A–7H, or explain the gap."));
+                            + Money.format(rev9.tax()) + " against " + Money.format(rev3b.tax()) + " in tax). Split every 3B reversal into 7A–7H, or explain the gap."
+                            + (split ? " Reversals of an earlier year's credit are not reported in table 7 from FY 2024-25, so 4(B) can rightly be higher by that much." : "")));
         }
         Amount d8 = g9.get("8D");
         if (d8.tax() < -tol) {
             diffs.add(new Difference(Severity.ACTION, "8D", "ITC availed exceeds GSTR-2B", d8, Line.Kind.TAX,
-                    "6B+6H (plus 8C) is more than the ITC GSTR-2B shows. Under section 16(2)(aa) of the CGST Act, ITC is restricted to invoices the supplier has furnished; find the unsupported invoices and reverse what is not supported."));
+                    (split ? "6B plus 8C is more than the ITC GSTR-2B shows for this year's invoices. Check first that last year's credit is entered in 6A1, that reclaimed credit is in 6H, and that this year's invoices in next year's GSTR-2B are added at 8A."
+                            : "6B+6H (plus 8C) is more than the ITC GSTR-2B shows. Check first how much of 6H is credit validly reclaimed: up to FY 2023-24 the form counts it in 8B although GSTR-2B does not show it again.")
+                            + " Check the invoices behind the rest: under section 16(2)(aa) of the CGST Act, ITC is restricted to invoices the supplier has furnished."));
         } else if (d8.tax() > tol) {
             Amount unexplained = d8.minus(g9.get("8E")).minus(g9.get("8F"));
             if (!unexplained.within(tol)) {
                 diffs.add(new Difference(Severity.EXPLAIN, "8D", "GSTR-2B shows ITC you did not avail", d8, Line.Kind.TAX,
-                        "The gap is " + Money.format(unexplained.tax()) + " in tax after 8E (not availed) and 8F (ineligible). ITC not availed in time lapses; account for the rest in 8C, 8E or 8F."));
+                        "The gap is " + Money.format(unexplained.tax()) + " in tax after 8E (not availed) and 8F (ineligible). ITC not availed in time lapses; account for the rest in 8C, 8E or 8F."
+                                + (split ? " If this year's GSTR-2B also lists last year's invoices, enter that credit at 8A so that it is taken out." : "")));
             }
         }
         Amount i8 = g9.get("8I");
         if (!i8.within(tol)) {
             diffs.add(new Difference(i8.tax() < 0 ? Severity.ACTION : Severity.EXPLAIN, "8I", "IGST on imports paid and availed differ", i8, Line.Kind.TAX,
-                    i8.tax() < 0 ? "More IGST on imports availed (6E) than paid on bills of entry (8G). Check the bills of entry."
-                            : "IGST paid on imports (8G) exceeds what was availed (6E): enter what is still available in 8J, or it lapses."));
+                    i8.tax() < 0 ? "More IGST on imports availed (6E" + (split ? " plus 8H1" : "") + ") than paid on bills of entry (8G). Check the bills of entry."
+                            : "IGST paid on imports (8G) exceeds what was availed (6E" + (split ? " plus 8H1" : "") + "): enter "
+                                    + (split ? "credit taken in the next year in 8H1 and credit not taken in 8J." : "what is still available in 8J, or it lapses.")));
         }
         Amount payable = g9.get("9-PAYABLE");
         Amount paid = g9.get("9-CASH").plus(g9.get("9-ITC"));
@@ -226,13 +262,27 @@ public final class Reconciler {
             diffs.add(new Difference(g7.value() < 0 ? Severity.ACTION : Severity.EXPLAIN, "9C 7G", "Un-reconciled taxable turnover", g7, Line.Kind.VALUE,
                     (g7.value() < 0 ? "Taxable turnover per the books is above what tax was declared on in the annual return. "
                             : "The annual return declares tax on more turnover than the books show as taxable. ")
-                            + "Explain each reason in table 8 of GSTR-9C. Credit and debit notes on non-taxable supplies (GSTR-9 5H–5K) also show up here."));
+                            + "Explain each reason in table 8 of GSTR-9C. Credit and debit notes on non-taxable supplies (GSTR-9 5H–5K) also show up here."
+                            + (w.layout() == FormLayout.ECO_ROWS ? " So do supplies under section 9(5) (GSTR-9 4G1 and 5C1): GSTR-9C has a row for them only from FY 2024-25." : "")));
         }
         Amount f12 = g9c.get("12F");
-        if (!f12.within(tol)) {
+        Amount earlier = w.input(Input.ITC_EARLIER_FY);
+        if (w.layout().has(FormLayout.CURRENT_YEAR_ITC) && !earlier.isZero()) {
+            // 12D adds 12B but 7J never holds it, so 12F is short by 12B. Judge what is left, or the two could hide each other.
+            Amount rest = f12.plus(earlier);
+            boolean clean = rest.within(tol);
+            diffs.add(new Difference(!clean && rest.tax() > 0 ? Severity.ACTION : Severity.EXPLAIN, "9C 12F", "Un-reconciled input tax credit", f12, Line.Kind.TAX,
+                    "12B adds " + Money.format(earlier.tax()) + " in tax of earlier years' credit, and from FY 2024-25 GSTR-9 7J leaves that credit out, so 12F is short by the same amount. Give that as a reason in table 13 of GSTR-9C. "
+                            + (clean ? "Nothing else is un-reconciled."
+                                    : "Besides that, " + Money.format(Math.abs(rest.tax())) + " in tax is un-reconciled: " + (rest.tax() > 0
+                                            ? "the annual return claims more than the books carry. Credit without support in the books is liable to be reversed (table 16)."
+                                            : "the books carry more than the annual return claims, or the heads differ. Explain that too."))));
+        } else if (!f12.within(tol)) {
             diffs.add(new Difference(f12.tax() > 0 ? Severity.ACTION : Severity.EXPLAIN, "9C 12F", "Un-reconciled input tax credit", f12, Line.Kind.TAX,
                     f12.tax() > 0 ? "The annual return claims more net ITC (7J) than the books carry. Explain in table 13 of GSTR-9C; ITC claimed without support in the books is liable to be reversed (table 16)."
-                            : "The books carry more ITC than the annual return claims: credit not availed, booked to the wrong year, or blocked. Explain in table 13 of GSTR-9C."));
+                            : "The books carry more ITC than the annual return claims: credit not availed, booked to the wrong year, or blocked"
+                                    + (w.layout().has(FormLayout.CURRENT_YEAR_ITC) ? ", or last year's credit (GSTR-9 6A1) that was booked in this year" : "")
+                                    + ". Explain in table 13 of GSTR-9C."));
         }
     }
 

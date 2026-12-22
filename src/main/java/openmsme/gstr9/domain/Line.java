@@ -23,6 +23,8 @@ public enum Line {
     EXP_WOPAY(Form.GSTR1, "Exports without payment of tax (LUT/bond)", Kind.VALUE),
     SEZ_WOPAY(Form.GSTR1, "Supplies to SEZ without payment of tax", Kind.VALUE),
     RCM_OUT(Form.GSTR1, "Supplies on which the recipient pays tax under reverse charge", Kind.VALUE),
+    ECO_OUT(Form.GSTR1, "Supplies through e-commerce operators who pay the tax under section 9(5), tables 14(b) and 14A(b) (FY 2023-24 onwards)",
+            Kind.VALUE, FormLayout.ECO_ROWS),
     EXEMPT(Form.GSTR1, "Exempted supplies", Kind.VALUE),
     NIL(Form.GSTR1, "Nil-rated supplies", Kind.VALUE),
     NONGST(Form.GSTR1, "Non-GST supplies", Kind.VALUE),
@@ -37,6 +39,8 @@ public enum Line {
     T31C(Form.GSTR3B, "3.1(c) Other outward supplies (nil-rated, exempted)", Kind.VALUE),
     T31D(Form.GSTR3B, "3.1(d) Inward supplies liable to reverse charge", Kind.SUPPLY),
     T31E(Form.GSTR3B, "3.1(e) Non-GST outward supplies", Kind.VALUE),
+    T311I(Form.GSTR3B, "3.1.1(i) Supplies on which you, the e-commerce operator, pay tax under section 9(5) (FY 2023-24 onwards)",
+            Kind.SUPPLY, FormLayout.ECO_ROWS),
     T4A1(Form.GSTR3B, "4(A)(1) ITC: import of goods", Kind.TAX),
     T4A2(Form.GSTR3B, "4(A)(2) ITC: import of services", Kind.TAX),
     T4A3(Form.GSTR3B, "4(A)(3) ITC: inward supplies liable to reverse charge", Kind.TAX),
@@ -85,11 +89,24 @@ public enum Line {
     private final Form form;
     private final String label;
     private final Kind kind;
+    private final FormLayout since;
 
     Line(Form form, String label, Kind kind) {
+        this(form, label, kind, FormLayout.ORIGINAL);
+    }
+
+    Line(Form form, String label, Kind kind, FormLayout since) {
         this.form = form;
         this.label = label;
         this.kind = kind;
+        this.since = since;
+    }
+
+    /** Refuses a line whose GSTR-9 row does not exist for the year, so the figure is not dropped in silence. */
+    public void checkYear(FinancialYear fy) {
+        if (!FormLayout.of(fy).has(since)) {
+            throw new IllegalArgumentException(name() + " has no row in the GSTR-9 for " + fy + "; the row exists from " + since.firstYear());
+        }
     }
 
     public Form form() {
@@ -112,7 +129,7 @@ public enum Line {
     public static Line parse(Form form, String raw) {
         String s = raw == null ? "" : raw.trim().toUpperCase(Locale.ROOT).replace("(", "").replace(")", "")
                 .replace(" ", "").replace(".", "");
-        if (form == Form.GSTR3B && s.matches("31[A-E]|4[AB][0-9]")) {
+        if (form == Form.GSTR3B && s.matches("31[A-E]|311I|4[AB][0-9]")) {
             s = "T" + s;
         }
         if (form == Form.GSTR2B && (s.equals("ITC") || s.isEmpty())) {
