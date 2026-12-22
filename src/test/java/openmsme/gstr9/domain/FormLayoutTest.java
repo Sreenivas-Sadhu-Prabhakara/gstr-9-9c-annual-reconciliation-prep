@@ -196,6 +196,68 @@ class FormLayoutTest {
     }
 
     @Test
+    void aNewWorkbookWithNoCreditOfLastYearSaysSo() {
+        for (int year : new int[] {2023, 2024, 2025}) {
+            Workbook w = wb(year);
+            assertEquals(List.of(), diffs(w, "6A1"), "nothing imported yet");
+            w.put(Line.T4A5, may(w), igst(1_000));
+            w.put(Line.ITC_2B, may(w), igst(1_000)); // both hold last year's 100, so 8D alone reads clean
+            assertEquals(List.of(), diffs(w, "8D"));
+            assertEquals(year == 2023 ? 0 : 1, diffs(w, "6A1").size(), "FY " + year);
+            if (year == 2025) {
+                assertEquals(Severity.CHECK, diffs(w, "6A1").get(0).severity());
+                assertTrue(diffs(w, "6A1").get(0).title().contains("2024-25"));
+                w.setInput(Input.ITC_PREV_FY, igst(100));
+                assertEquals(List.of(), diffs(w, "6A1"));
+            }
+        }
+    }
+
+    @Test
+    void table7AsksForReversalsOfThisYearsCreditOnly() {
+        FinancialYear old = new FinancialYear(2023);
+        FinancialYear now = new FinancialYear(2024);
+        for (Input in : Input.values()) {
+            if (in.form().equals("9") && in.ref().startsWith("7")) {
+                assertTrue(in.label(now).endsWith("This year's credit only: leave out a reversal of last year's"), in.name());
+                assertFalse(in.label(old).contains("This year's credit only"), in.name());
+            }
+        }
+        // splitting all of 4(B), last year's reversals included, is not what the difference asks for
+        Workbook w = wb(2024);
+        w.put(Line.T4B2, may(w), igst(100));
+        assertFalse(diffs(w, "7I").get(0).detail().contains("every 3B reversal"));
+    }
+
+    @Test
+    void creditIn12bButNotIn6a1IsSentTo6a1NotCalledUnsupported() {
+        Workbook w = wb(2025);
+        w.put(Line.T4A5, may(w), igst(1_000)); // 100 of it is last year's, booked last year
+        w.setInput(Input.ITC_EARLIER_FY, igst(100));
+        w.putAccount(new TbAccount("Input IGST", 900_00, 0, TbAccount.Role.ITC_IGST));
+        String s = diffs(w, "9C 12F").get(0).detail();
+        assertTrue(s.contains("Enter it in 6A1") && s.contains("100.00"), s);
+        assertFalse(s.contains("liable to be reversed"), s);
+        w.setInput(Input.ITC_PREV_FY, igst(100));
+        assertTrue(diffs(w, "9C 12F").get(0).detail().contains("Nothing else is un-reconciled"));
+    }
+
+    @Test
+    void table8aHoldsThisYearsInvoicesOnlyFrom2023() {
+        for (int year : new int[] {2022, 2023, 2024}) {
+            Workbook w = wb(year);
+            w.put(Line.ITC_2B, may(w), igst(1_000));
+            if (year == 2022) {
+                assertThrows(IllegalArgumentException.class, () -> w.setInput(Input.ITC_2B_LAST_YEAR, igst(100)));
+                continue;
+            }
+            w.setInput(Input.ITC_2B_LAST_YEAR, igst(100));
+            w.setInput(Input.ITC_2B_NEXT_YEAR, igst(40));
+            assertEquals(igst(940), Gstr9.compute(w).get("8A"), "FY " + year);
+        }
+    }
+
+    @Test
     void figuresSavedForAnEarlierLayoutAreNamedUntilLookedAtAgain() {
         Workbook w = wb(2023);
         w.setInput(Input.ITC_RECLAIMED, igst(100));

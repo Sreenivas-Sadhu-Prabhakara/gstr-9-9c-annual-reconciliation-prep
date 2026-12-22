@@ -31,10 +31,10 @@ public enum Input {
     REV_RULE42("9", "7C", "ITC reversed under rule 42 (inputs/services used for exempt supplies)", Shape.TAX, 1),
     REV_RULE43("9", "7D", "ITC reversed under rule 43 (capital goods used for exempt supplies)", Shape.TAX, 1),
     REV_17_5("9", "7E", "ITC reversed under section 17(5) (blocked credits)", Shape.TAX, 1),
-    REV_OTHER("9", "7H", "Other reversals", Shape.TAX, 1, "Other reversals of this year's credit (not rule 37A or 38; leave out reversals of last year's credit)"),
+    REV_OTHER("9", "7H", "Other reversals", Shape.TAX, 1, "Other reversals (not rule 37A or 38)"),
     // GSTR-9 table 8
-    ITC_2B_LAST_YEAR("9", "8A", "In this year's GSTR-2B: ITC on last year's invoices (taken out of 8A)", -1),
-    ITC_2B_NEXT_YEAR("9", "8A", "In next year's GSTR-2B, April to October: ITC on this year's invoices (added to 8A)", 1),
+    ITC_2B_LAST_YEAR("9", "8A", "In this year's GSTR-2B: ITC on last year's invoices (taken out of 8A)", Shape.TAX, -1, FormLayout.ECO_ROWS),
+    ITC_2B_NEXT_YEAR("9", "8A", "In next year's GSTR-2B, April to October: ITC on this year's invoices (added to 8A)", Shape.TAX, 1, FormLayout.ECO_ROWS),
     ITC_NEXT_FY("9", "8C", "ITC on this year's inward supplies availed in the next year's returns", Shape.TAX, 1,
             "ITC on this year's inward supplies availed for the first time in the next year's returns (not credit claimed and reversed this year, then reclaimed)"),
     ITC_NOT_AVAILED("9", "8E", "ITC available but not availed", Shape.TAX, 1),
@@ -88,6 +88,10 @@ public enum Input {
         this(form, ref, label, Shape.TAX, sign, FormLayout.CURRENT_YEAR_ITC, label);
     }
 
+    Input(String form, String ref, String label, Shape shape, int sign, FormLayout since) {
+        this(form, ref, label, shape, sign, since, label);
+    }
+
     Input(String form, String ref, String label, Shape shape, int sign, FormLayout since, String revised) {
         this.form = form;
         this.ref = ref;
@@ -104,7 +108,11 @@ public enum Input {
 
     /** The label as the form for this year means it. */
     public String label(FinancialYear fy) {
-        return FormLayout.of(fy).has(FormLayout.CURRENT_YEAR_ITC) ? revised : label;
+        if (!FormLayout.of(fy).has(FormLayout.CURRENT_YEAR_ITC)) {
+            return label;
+        }
+        // A reversal of last year's credit is reported nowhere in this year's form (GSTN FAQ 30). Rule 37A reversals usually are that.
+        return form.equals("9") && ref.startsWith("7") ? revised + ". This year's credit only: leave out a reversal of last year's" : revised;
     }
 
     public String form() {

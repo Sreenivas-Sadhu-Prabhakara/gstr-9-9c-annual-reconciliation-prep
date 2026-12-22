@@ -9,9 +9,10 @@ public enum FormLayout {
 
     ORIGINAL(2017, "CGST Rules, rule 80", "The layout before supplies under section 9(5) had their own rows. 8B is 6B + 6H."),
 
-    /** Inserts 4G1 and 5C1; 5N becomes 4N + 5M - 4G - 4G1. */
+    /** Inserts 4G1 and 5C1; 5N becomes 4N + 5M - 4G - 4G1; 8A holds this year's invoices only. */
     ECO_ROWS(2023, "Notification 12/2024-Central Tax, 10 July 2024, para 39",
-            "Rows 4G1 and 5C1 hold supplies on which an e-commerce operator pays tax under section 9(5). 8B is still 6B + 6H."),
+            "Rows 4G1 and 5C1 hold supplies on which an e-commerce operator pays tax under section 9(5). "
+                    + "8A holds this year's invoices only: take last year's out through the year inputs. 8B is still 6B + 6H."),
 
     /** Inserts 6A1, 6A2, 7A1, 7A2, 8H1 and 9C 7D1; 6J = 6I - 6A2; 8B = 6B; 8I = G - (H + H1). */
     CURRENT_YEAR_ITC(2024, "Notification 13/2025-Central Tax, 17 September 2025, paras 9 and 10",

@@ -121,10 +121,10 @@ public final class Gstr9 {
 
         // ---- Table 8: other ITC information ----
         s.table("8", "Other ITC related information");
-        // From FY 2024-25 8B holds this year's credit only, so 8A must hold this year's invoices only.
-        Amount a8 = s.add("8", "8A", "ITC as per GSTR-2B" + (split ? ", invoices of this year" : ""),
+        // From FY 2023-24 the form's 8A holds this year's invoices only (Notification 12/2024-CT, para 39).
+        Amount a8 = s.add("8", "8A", "ITC as per GSTR-2B" + (eco ? ", invoices of this year" : ""),
                 w.total(Line.ITC_2B).minus(w.input(Input.ITC_2B_LAST_YEAR)).plus(w.input(Input.ITC_2B_NEXT_YEAR)), TAX,
-                split ? "GSTR-2B, months of the year - last year's invoices + this year's in next year's GSTR-2B" : "GSTR-2B, months of the year");
+                eco ? "GSTR-2B, months of the year - last year's invoices + this year's in next year's GSTR-2B" : "GSTR-2B, months of the year");
         Amount b8 = split ? s.add("8", "8B", "ITC as per 6B above", b6, TAX, "6B")
                 : s.add("8", "8B", "ITC as per sum of 6B and 6H above", b6.plus(h6), TAX, "6B+6H");
         Amount c8 = s.add("8", "8C", "ITC on this year's inward supplies availed in the next year", w.input(Input.ITC_NEXT_FY), TAX, "your figure");

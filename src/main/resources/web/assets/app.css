@@ -72,6 +72,16 @@ ul.findings .why { display: block; color: var(--ink-2); font-size: .84rem; }
   .inrow, .inrow.value { grid-template-columns: 1fr 1fr; }
   .inrow .ref, .inrow .lbl { grid-column: 1 / -1; }
   .inrow.head { display: none; }
+  .inrow .boxhead { display: block; font-size: .72rem; color: var(--ink-2); }
+}
+@media (min-width: 721px) { .boxhead { display: none; } }
+
+/* On a phone every table row is stacked with its column headings, so no figure is cut at the screen edge. */
+@media screen and (max-width: 720px) {
+  table.stack tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  table.stack tr:first-child, table.stack td:empty { display: none; }
+  table.stack td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 2px 4px; text-align: right; }
+  table.stack td::before { content: attr(data-label); color: var(--ink-2); font-size: .78rem; font-family: var(--sans, inherit); font-weight: 400; text-align: left; flex: none; }
 }
 
 .sheet-table { margin: 8px 0 22px; }

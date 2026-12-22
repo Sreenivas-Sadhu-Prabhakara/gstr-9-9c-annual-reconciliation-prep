@@ -181,19 +181,28 @@ public final class Reconciler {
             diffs.add(new Difference(Severity.ACTION, "6A1", "Last year's import credit exceeds GSTR-3B 4(A)(1)", g9.get("6E"), Line.Kind.TAX,
                     "The import part of 6A1 is inside GSTR-3B 4(A)(1); it cannot be more than the whole."));
         }
+        // Without this line a new workbook reads as clean while last year's credit sits in 6B, 7J and 8B.
+        if (split && w.inputsReviewed() && g9.get("6A1").isZero() && !(w.total(Line.T4A5).isZero() && w.total(Line.T4A1).isZero())) {
+            FinancialYear last = new FinancialYear(w.fy().startYear() - 1);
+            diffs.add(new Difference(Severity.CHECK, "6A1", "No credit of last year (FY " + last + ") is entered", Amount.ZERO, Line.Kind.TAX,
+                    "Credit on FY " + last + " invoices taken in this year's GSTR-3B, usually April to October, belongs in 6A1. With nothing entered, all of 4(A)(5) and 4(A)(1) counts as this year's credit in 6B, 6E, 7J and 8B. "
+                            + "If you took any, enter it in Year inputs. If you took none, nothing is missing."));
+        }
         Amount rev3b = w.total(Line.T4B1).plus(w.total(Line.T4B2));
         Amount rev9 = g9.get("7I");
         if (!rev9.minus(rev3b).within(tol)) {
             diffs.add(new Difference(Severity.EXPLAIN, "7I", "Reversals by reason do not add up to GSTR-3B 4(B)", rev9.minus(rev3b), Line.Kind.TAX,
                     "Table 7 (reversals split by rule) totals differently from GSTR-3B 4(B)(1)+4(B)(2) for the year ("
-                            + Money.format(rev9.tax()) + " against " + Money.format(rev3b.tax()) + " in tax). Split every 3B reversal into 7A–7H, or explain the gap."
-                            + (split ? " Reversals of an earlier year's credit are not reported in table 7 from FY 2024-25, so 4(B) can rightly be higher by that much." : "")));
+                            + Money.format(rev9.tax()) + " against " + Money.format(rev3b.tax()) + " in tax). "
+                            + (split ? "Split the reversals of this year's credit into 7A–7H. Reversals of an earlier year's credit are not reported in table 7 from FY 2024-25, so 4(B) can rightly be higher by that much."
+                                    : "Split every 3B reversal into 7A–7H, or explain the gap.")));
         }
         Amount d8 = g9.get("8D");
         if (d8.tax() < -tol) {
             diffs.add(new Difference(Severity.ACTION, "8D", "ITC availed exceeds GSTR-2B", d8, Line.Kind.TAX,
                     (split ? "6B plus 8C is more than the ITC GSTR-2B shows for this year's invoices. Check first that last year's credit is entered in 6A1, that reclaimed credit is in 6H, and that this year's invoices in next year's GSTR-2B are added at 8A."
-                            : "6B+6H (plus 8C) is more than the ITC GSTR-2B shows. Check first how much of 6H is credit validly reclaimed: up to FY 2023-24 the form counts it in 8B although GSTR-2B does not show it again.")
+                            : "6B+6H (plus 8C) is more than the ITC GSTR-2B shows. Check first how much of 6H is credit validly reclaimed: up to FY 2023-24 the form counts it in 8B although GSTR-2B does not show it again."
+                                    + (w.layout() == FormLayout.ECO_ROWS ? " Last year's credit taken this year is in 6B too, but not in 8A once you take it out." : ""))
                             + " Check the invoices behind the rest: under section 16(2)(aa) of the CGST Act, ITC is restricted to invoices the supplier has furnished."));
         } else if (d8.tax() > tol) {
             Amount unexplained = d8.minus(g9.get("8E")).minus(g9.get("8F"));
@@ -271,8 +280,12 @@ public final class Reconciler {
             // 12D adds 12B but 7J never holds it, so 12F is short by 12B. Judge what is left, or the two could hide each other.
             Amount rest = f12.plus(earlier);
             boolean clean = rest.within(tol);
+            long in6a1 = w.input(Input.ITC_PREV_FY).plus(w.input(Input.ITC_PREV_FY_IMPORTS)).tax();
+            boolean fill6a1 = !clean && rest.tax() > 0 && in6a1 < earlier.tax();
             diffs.add(new Difference(!clean && rest.tax() > 0 ? Severity.ACTION : Severity.EXPLAIN, "9C 12F", "Un-reconciled input tax credit", f12, Line.Kind.TAX,
-                    "12B adds " + Money.format(earlier.tax()) + " in tax of earlier years' credit, and from FY 2024-25 GSTR-9 7J leaves that credit out, so 12F is short by the same amount. Give that as a reason in table 13 of GSTR-9C. "
+                    fill6a1 ? "12B says " + Money.format(earlier.tax()) + " in tax of earlier years' credit was claimed this year, but GSTR-9 6A1 holds "
+                            + Money.format(in6a1) + ". The rest still counts as this year's credit in 7J. Enter it in 6A1 (Year inputs) first, then read this line again."
+                    : "12B adds " + Money.format(earlier.tax()) + " in tax of earlier years' credit, and from FY 2024-25 GSTR-9 7J leaves that credit out, so 12F is short by the same amount. Give that as a reason in table 13 of GSTR-9C. "
                             + (clean ? "Nothing else is un-reconciled."
                                     : "Besides that, " + Money.format(Math.abs(rest.tax())) + " in tax is un-reconciled: " + (rest.tax() > 0
                                             ? "the annual return claims more than the books carry. Credit without support in the books is liable to be reversed (table 16)."

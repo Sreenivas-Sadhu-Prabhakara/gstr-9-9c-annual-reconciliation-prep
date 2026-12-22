@@ -30,7 +30,7 @@ class ReconcilerTest {
         Reconciler.Result r = Reconciler.run(Sample.load(new Book()));
         assertEquals(List.of("1 vs 3B 2025-10", "1 vs 3B 2026-02", "1 vs 3B year", "8D", "4N vs 9", "9C 5R", "9C 7G"), refs(r, Severity.ACTION));
         assertEquals(List.of("1 vs 3B 2026-01"), refs(r, Severity.EXPLAIN));
-        assertEquals(List.of("2B vs 3B 2025-12"), refs(r, Severity.CHECK));
+        assertEquals(List.of("6A1", "2B vs 3B 2025-12"), refs(r, Severity.CHECK));
 
         // October's missed invoice, caught up in January; February's never paid.
         assertEquals(new Amount(1_00_000_00L, 0, 9_000_00, 9_000_00, 0), find(r, "1 vs 3B 2025-10").amount());
@@ -68,7 +68,7 @@ class ReconcilerTest {
         Reconciler.Result r = Reconciler.run(w);
         assertEquals(List.of(), refs(r, Severity.ACTION));
         assertEquals(List.of(), refs(r, Severity.EXPLAIN));
-        assertEquals(List.of(), refs(r, Severity.CHECK));
+        assertEquals(List.of("6A1"), refs(r, Severity.CHECK), "only the question whether any credit is last year's");
         assertFalse(r.applicability().gstr9Mandatory());
         assertFalse(r.applicability().gstr9cRequired());
     }

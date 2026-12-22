@@ -107,6 +107,7 @@ class ServerTest {
         assertTrue(x.body().contains("GSTR-9,4,\"4B\""));
         assertTrue(x.body().contains("100000.00,0.00,9000.00,9000.00,0.00"));
         assertTrue(x.body().contains("GSTR-9C,5,\"5R\""));
+        assertTrue(x.body().contains("\n2024-25,\"Notification 13/2025-Central Tax"), "the export names the form layout it used");
 
         HttpResponse<String> st = call("GET", "/api/state", null);
         assertTrue(st.body().contains("\"workbooks\":[{\"id\":\"W1\""), st.body());

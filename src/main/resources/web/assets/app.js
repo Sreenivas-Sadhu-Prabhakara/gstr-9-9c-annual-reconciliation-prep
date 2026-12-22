@@ -58,6 +58,15 @@
     return "?" + Object.keys(params).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
   }
 
+  /** Copies the column headings onto the cells: on a phone each row is stacked and shows them (app.css). */
+  function stack(t) {
+    var heads = Array.prototype.map.call(t.rows[0].cells, function (c) { return c.textContent; });
+    t.classList.add("stack");
+    Array.prototype.forEach.call(t.rows, function (tr) {
+      Array.prototype.forEach.call(tr.cells, function (c, i) { c.setAttribute("data-label", heads[i] || ""); });
+    });
+  }
+
   /* ---------- workbook list ---------- */
 
   function loadState() {
@@ -219,6 +228,7 @@
       if (none) tr.className = "missing";
       t.appendChild(tr);
     });
+    stack(t);
   }
 
   function drawItc() {
@@ -232,11 +242,13 @@
       if (none) tr.className = "missing";
       t.appendChild(tr);
     });
+    stack(t);
   }
 
   /* ---------- year inputs ---------- */
 
   var HEADS = ["igst", "cgst", "sgst", "cess"];
+  var HEAD_NAMES = { igst: "IGST", cgst: "CGST", sgst: "SGST/UTGST", cess: "Cess" };
 
   function drawInputs() {
     var box = byId("inputs");
@@ -245,7 +257,7 @@
       var group = el("div", "inputs-group");
       group.appendChild(el("h3", "", g[1]));
       var head = el("div", "inrow head");
-      ["Row", "", "IGST", "CGST", "SGST/UTGST", "Cess"].forEach(function (h) { head.appendChild(el("span", "", h)); });
+      ["Row", ""].concat(HEADS.map(function (f) { return HEAD_NAMES[f]; })).forEach(function (h) { head.appendChild(el("span", "", h)); });
       var shownHead = false;
       wb.inputs.filter(function (i) { return i.form === g[0]; }).forEach(function (i) {
         if (i.shape === "TAX" && !shownHead) { group.appendChild(head); shownHead = true; }
@@ -262,7 +274,10 @@
           inp.setAttribute("aria-label", i.ref + " " + i.label + " " + (f === "value" ? "amount" : f.toUpperCase()));
           inp.value = i.amount[f] === "0.00" ? "" : i.amount[f];
           if (f === fields[0]) lbl.htmlFor = inp.id;
-          r.appendChild(inp);
+          var box1 = el("span", "box", null);
+          if (f !== "value") { var h = el("span", "boxhead", HEAD_NAMES[f]); h.setAttribute("aria-hidden", "true"); box1.appendChild(h); }
+          box1.appendChild(inp);
+          r.appendChild(box1);
         });
         group.appendChild(r);
       });
@@ -299,6 +314,7 @@
       t.appendChild(row([a.name, a.debit, a.credit, sel, a.role === "NONE" ? "–" : a.balance], false, ["", "n", "n", "", "n"]));
     });
     if (wb.tbImbalance !== "0.00") t.appendChild(row(["Debit − credit (does not balance)", "", "", "", wb.tbImbalance], false, ["", "n", "n", "", "n neg"]));
+    stack(t);
   }
 
   /* ---------- computed forms ---------- */
@@ -319,6 +335,7 @@
         if (r.total) tr.className = "total";
         t.appendChild(tr);
       });
+      stack(t); tw.tabIndex = 0;
       tw.appendChild(t); wrap.appendChild(tw); box.appendChild(wrap);
     });
   }

@@ -322,6 +322,8 @@ final class Codec {
                         .append(',').append(csv(row.source())).append('\n');
             }
         }
+        b.append('\n').append("form layout used from FY,source,what it changes\n").append(w.layout().firstYear()).append(',')
+                .append(csv(w.layout().source())).append(',').append(csv(w.layout().note())).append('\n');
         b.append('\n').append("severity,ref,difference,value,igst,cgst,sgst,cess,explanation\n");
         for (Difference d : r.differences()) {
             Amount a = d.amount();
