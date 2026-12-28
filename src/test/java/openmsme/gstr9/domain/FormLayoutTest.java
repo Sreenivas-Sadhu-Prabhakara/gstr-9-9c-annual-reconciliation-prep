@@ -230,6 +230,25 @@ class FormLayoutTest {
     }
 
     @Test
+    void anEarlierYearsCreditReclaimedUnderRule37In12bIsNotSentTo6a1() {
+        Workbook w = wb(2025);
+        w.put(Line.T4A5, may(w), igst(1_100)); // 100 of it is last year's credit reclaimed on paying the supplier (rule 37)
+        w.setInput(Input.ITC_RECLAIMED, igst(100));
+        w.setInput(Input.ITC_EARLIER_FY, igst(100)); // the books carried it from last year
+        w.putAccount(new TbAccount("Input IGST", 1_000_00, 0, TbAccount.Role.ITC_IGST));
+        assertTrue(Reconciler.run(w).gstr9c().get("12F").isZero(), "6H keeps it in 7J, so 12F reconciles");
+        assertEquals(List.of(), diffs(w, "9C 12F"), "no action, and no advice to move a rule 37 reclaim into 6A1");
+        // with last year's credit as well, only the 6A1 part is the expected shortfall
+        w.put(Line.T4A5, may(w), igst(1_200));
+        w.setInput(Input.ITC_PREV_FY, igst(100));
+        w.setInput(Input.ITC_EARLIER_FY, igst(200));
+        assertEquals(igst(-100), Reconciler.run(w).gstr9c().get("12F"));
+        Difference d = diffs(w, "9C 12F").get(0);
+        assertEquals(Severity.EXPLAIN, d.severity());
+        assertTrue(d.detail().contains("12B adds 100.00") && d.detail().contains("Nothing else is un-reconciled"), d.detail());
+    }
+
+    @Test
     void creditIn12bButNotIn6a1IsSentTo6a1NotCalledUnsupported() {
         Workbook w = wb(2025);
         w.put(Line.T4A5, may(w), igst(1_000)); // 100 of it is last year's, booked last year

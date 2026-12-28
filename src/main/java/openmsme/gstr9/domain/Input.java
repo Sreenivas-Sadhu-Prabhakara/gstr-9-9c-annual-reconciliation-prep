@@ -59,7 +59,7 @@ public enum Input {
     OTHER_TURNOVER("9C", "5O", "Adjustments for reasons not listed above (±)", Shape.VALUE, 0),
     // GSTR-9C table 12: books ITC to annual-return ITC
     ITC_EARLIER_FY("9C", "12B", "ITC booked in earlier years, claimed in this year", Shape.TAX, 1,
-            "ITC booked in earlier years, claimed in this year. GSTR-9 7J leaves it out, so it comes up again in 12F, to explain in table 13"),
+            "ITC booked in earlier years, claimed in this year. GSTR-9 7J leaves out its 6A1 part (not reclaims under rule 37 or 37A, which are in 6H), so that part comes up again in 12F, to explain in table 13"),
     ITC_LATER_FY("9C", "12C", "ITC booked in this year, to be claimed in later years", Shape.TAX, -1);
 
     public enum Shape {

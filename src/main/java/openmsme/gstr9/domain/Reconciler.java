@@ -276,16 +276,23 @@ public final class Reconciler {
         }
         Amount f12 = g9c.get("12F");
         Amount earlier = w.input(Input.ITC_EARLIER_FY);
-        if (w.layout().has(FormLayout.CURRENT_YEAR_ITC) && !earlier.isZero()) {
-            // 12D adds 12B but 7J never holds it, so 12F is short by 12B. Judge what is left, or the two could hide each other.
-            Amount rest = f12.plus(earlier);
+        Amount prev = w.input(Input.ITC_PREV_FY).plus(w.input(Input.ITC_PREV_FY_IMPORTS));
+        // 12B beyond 6A1 can be an earlier year's credit reclaimed under rule 37 or 37A: that is in 6H, so 7J holds it (GSTN FAQ 25).
+        Amount reclaimedEarlier = capped(earlier.minus(prev), w.input(Input.ITC_RECLAIMED));
+        Amount leftOut = earlier.minus(reclaimedEarlier);
+        if (w.layout().has(FormLayout.CURRENT_YEAR_ITC) && !leftOut.isZero()) {
+            // 12D adds 12B but 7J leaves out its 6A1 part, so 12F is short by that part. Judge what is left, or the two could hide each other.
+            Amount rest = f12.plus(leftOut);
             boolean clean = rest.within(tol);
-            long in6a1 = w.input(Input.ITC_PREV_FY).plus(w.input(Input.ITC_PREV_FY_IMPORTS)).tax();
-            boolean fill6a1 = !clean && rest.tax() > 0 && in6a1 < earlier.tax();
+            long in6a1 = prev.tax();
+            boolean fill6a1 = !clean && rest.tax() > 0 && in6a1 < leftOut.tax();
+            String in6h = reclaimedEarlier.isZero() ? "" : " and 6H can hold " + Money.format(reclaimedEarlier.tax()) + " of it as reclaims under rule 37 or 37A";
             diffs.add(new Difference(!clean && rest.tax() > 0 ? Severity.ACTION : Severity.EXPLAIN, "9C 12F", "Un-reconciled input tax credit", f12, Line.Kind.TAX,
                     fill6a1 ? "12B says " + Money.format(earlier.tax()) + " in tax of earlier years' credit was claimed this year, but GSTR-9 6A1 holds "
-                            + Money.format(in6a1) + ". The rest still counts as this year's credit in 7J. Enter it in 6A1 (Year inputs) first, then read this line again."
-                    : "12B adds " + Money.format(earlier.tax()) + " in tax of earlier years' credit, and from FY 2024-25 GSTR-9 7J leaves that credit out, so 12F is short by the same amount. Give that as a reason in table 13 of GSTR-9C. "
+                            + Money.format(in6a1) + in6h + ". The rest still counts as this year's credit in 7J. Enter it in 6A1 (Year inputs) first, then read this line again. "
+                            + "A reclaim under rule 37 or 37A stays in 6H, not 6A1."
+                    : "12B adds " + Money.format(leftOut.tax()) + " in tax of earlier years' credit" + (reclaimedEarlier.isZero() ? "" : " besides " + Money.format(reclaimedEarlier.tax()) + " reclaimed in 6H")
+                            + ", and from FY 2024-25 GSTR-9 7J leaves that credit out, so 12F is short by the same amount. Give that as a reason in table 13 of GSTR-9C. "
                             + (clean ? "Nothing else is un-reconciled."
                                     : "Besides that, " + Money.format(Math.abs(rest.tax())) + " in tax is un-reconciled: " + (rest.tax() > 0
                                             ? "the annual return claims more than the books carry. Credit without support in the books is liable to be reversed (table 16)."
@@ -318,6 +325,12 @@ public final class Reconciler {
 
     private static boolean negative(Amount a) {
         return a.igst() < 0 || a.cgst() < 0 || a.sgst() < 0 || a.cess() < 0 || a.value() < 0;
+    }
+
+    /** Tax head by tax head: {@code a}, but no less than zero and no more than {@code cap}. */
+    private static Amount capped(Amount a, Amount cap) {
+        return Amount.ofTax(Math.max(0, Math.min(a.igst(), cap.igst())), Math.max(0, Math.min(a.cgst(), cap.cgst())),
+                Math.max(0, Math.min(a.sgst(), cap.sgst())), Math.max(0, Math.min(a.cess(), cap.cess())));
     }
 
     private static String monthName(YearMonth m) {
